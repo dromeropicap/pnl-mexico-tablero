@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>P&amp;L México — Tablero</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#ffffff; --muted:#64748b; --line:#e2e8f0;
+    --ink:#0f172a; --accent:#2563eb; --accent2:#1e3a5f;
+    --ok:#16a34a; --okbg:#dcfce7; --warn:#b45309; --warnbg:#fef3c7;
+    --err:#dc2626; --errbg:#fee2e2; --prov:#7c3aed; --provbg:#ede9fe;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#f1f5f9;color:var(--ink);}
+  header{background:linear-gradient(120deg,#1e3a5f,#2563eb);color:#fff;padding:18px 28px;}
+  header h1{margin:0;font-size:20px;font-weight:650;letter-spacing:.2px}
+  header .sub{opacity:.8;font-size:12px;margin-top:3px}
+  .topctl{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap}
+  select{font-size:14px;padding:7px 12px;border-radius:8px;border:1px solid #ffffff55;background:#ffffff1a;color:#fff;font-weight:600}
+  select option{color:#0f172a}
+  .pill{font-size:11px;background:#ffffff22;padding:4px 10px;border-radius:999px}
+  .wrap{max-width:1280px;margin:0 auto;padding:22px 28px 60px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:24px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:0 1px 2px #0f172a0a}
+  .kpi .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);font-weight:600}
+  .kpi .val{font-size:22px;font-weight:700;margin-top:6px}
+  .kpi .val.usd{color:var(--accent)}
+  .kpi.hl{background:linear-gradient(120deg,#1e3a5f,#2563eb);border-color:transparent}
+  .kpi.hl .lbl{color:#cbd5e1}
+  .kpi.hl .val{color:#fff}
+  .kpi.hl.bad{background:linear-gradient(120deg,#7f1d1d,#dc2626)}
+  .tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:18px;flex-wrap:wrap}
+  .tab{padding:9px 16px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;margin-bottom:-2px}
+  .tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+  .tab .badge{display:inline-block;min-width:18px;font-size:11px;background:var(--errbg);color:var(--err);border-radius:999px;padding:1px 6px;margin-left:6px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow-x:auto;box-shadow:0 1px 2px #0f172a0a}
+  .card table{min-width:760px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{background:#f8fafc;text-align:right;padding:10px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;user-select:none}
+  thead th.l{text-align:left}
+  thead th:hover{color:var(--accent)}
+  thead th .arr{opacity:.4;font-size:10px}
+  tbody td{padding:9px 12px;text-align:right;border-bottom:1px solid #f1f5f9;white-space:nowrap;font-variant-numeric:tabular-nums}
+  tbody td.l{text-align:left;font-weight:600}
+  tbody tr:hover{background:#f8fafc}
+  /* primera columna (Cliente) fija al hacer scroll horizontal */
+  thead th.l:first-child{position:sticky;left:0;z-index:2;background:#f8fafc}
+  tbody td.l:first-child{position:sticky;left:0;z-index:1;background:#fff}
+  tbody tr:hover td.l:first-child{background:#f8fafc}
+  tfoot td.l:first-child{position:sticky;left:0;z-index:1;background:#f8fafc}
+  tfoot td{padding:10px 12px;text-align:right;font-weight:700;background:#f8fafc;border-top:2px solid var(--line);font-variant-numeric:tabular-nums}
+  tfoot td.l{text-align:left}
+  .neg{color:var(--err)}
+  .tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.3px}
+  .tag.prov{background:var(--provbg);color:var(--prov)}
+  .tag.ch{background:#e2e8f0;color:#475569}
+  .diff-pos{color:var(--warn)}
+  .empty{padding:40px;text-align:center;color:var(--muted)}
+  .note{font-size:12px;color:var(--muted);margin:0 0 14px}
+  .sec-title{font-size:13px;font-weight:700;color:var(--accent2);margin:22px 0 10px;text-transform:uppercase;letter-spacing:.5px}
+</style>
+</head>
+<body>
+<header>
+  <h1>P&amp;L México · Tablero</h1>
+  <div class="sub" id="genInfo"></div>
+  <div class="topctl">
+    <label class="pill">Mes</label>
+    <select id="monthSel"></select>
+    <label class="pill">Moneda</label>
+    <select id="curSel">
+      <option value="MXN">MXN (pesos)</option>
+      <option value="USD">USD (dólares)</option>
+    </select>
+    <span class="pill" id="trmPill"></span>
+    <span class="pill" id="cliPill"></span>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="kpis" id="kpis"></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="panel"></div>
+</div>
+
+<div id="gate" style="display:none;position:fixed;inset:0;background:#0f172a;z-index:1000;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:14px;padding:28px 30px;width:340px;box-shadow:0 10px 40px #0006">
+    <div style="font-size:18px;font-weight:700;color:#1e3a5f">P&amp;L México · Tablero</div>
+    <div style="font-size:13px;color:#64748b;margin:6px 0 16px">Contenido protegido. Ingresa la contraseña.</div>
+    <input id="gate-pass" type="password" placeholder="Contraseña" style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;box-sizing:border-box">
+    <div id="gate-err" style="color:#dc2626;font-size:12px;height:16px;margin:6px 0"></div>
+    <button id="gate-btn" style="width:100%;padding:10px;background:#2563eb;color:#fff;border:none;border-radius:8px;font-weight:600;font-size:14px;cursor:pointer">Entrar</button>
+  </div>
+</div>
+<script src="data.enc.js"></script>
+<script>
+let D = {months:[]};
+const fmt = (n)=> (n==null||isNaN(n)) ? "—" : new Intl.NumberFormat('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
+const fmt0 = (n)=> (n==null||isNaN(n)) ? "—" : new Intl.NumberFormat('es-MX',{maximumFractionDigits:0}).format(n);
+const pct = (n)=> (n==null||isNaN(n)) ? "—" : new Intl.NumberFormat('es-MX',{style:'percent',minimumFractionDigits:2}).format(n);
+const FUENTE_LBL = {costo_pilotos:"Proveedores (N)",garantias:"Garantías",dispatcher:"Dispatcher",recuperacion_garantias:"Recup. Garantías",costo_aseguradora:"Costo Aseguradora",billetera:"Billetera"};
+
+let MES=0, TAB='clientes', sortState={}, CUR='MXN';
+let TRM = 1;
+// Conversión a la moneda seleccionada. cMxn: valor base en MXN; cUsd: valor base en USD.
+const cMxn = (v)=> (v==null) ? v : (CUR==='USD' ? v/TRM : v);
+const cUsd = (v)=> (v==null) ? v : (CUR==='MXN' ? v*TRM : v);
+const m$ = (v)=> fmt(cMxn(v)); // formatea un valor base-MXN en la moneda actual
+const u$ = (v)=> fmt(cUsd(v)); // formatea un valor base-USD en la moneda actual
+
+function el(html){const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstChild;}
+function negc(n){return n<0?' class="neg"':'';}
+
+// ---- selectores (listeners una sola vez) ----
+const sel=document.getElementById('monthSel');
+sel.addEventListener('change',e=>{MES=+e.target.value;sortState={};render();});
+document.getElementById('curSel').addEventListener('change',e=>{CUR=e.target.value;render();});
+
+// Arranca el tablero una vez que D tiene datos (tras descifrar).
+function boot(){
+  TRM = D.trm || 1;
+  sel.innerHTML = D.months.map((m,i)=>`<option value="${i}">${m.label}</option>`).join('');
+  document.getElementById('genInfo').textContent = D.generated_at ? ("Generado: "+new Date(D.generated_at).toLocaleString('es-MX')+" · fuente: ClickHouse + hojas Drive (proveedores / Meli / nómina)") : "";
+  if(!D.months.length){ document.querySelector('.wrap').innerHTML='<div class="card"><div class="empty">No hay datos.</div></div>'; }
+  else render();
+}
+
+function curM(){return D.months[MES]||{};}
+
+function render(){
+  const m=curM();
+  document.getElementById('trmPill').textContent = "TRM "+fmt(D.trm);
+  document.getElementById('cliPill').textContent = (m.totales?.clientes_count??0)+" clientes";
+  renderKpis(m); renderTabs(m); renderPanel(m);
+}
+
+function renderKpis(m){
+  const t=m.totales||{};
+  const margen = t.facturacion_mxn ? (t.ganancia_total_mxn/t.facturacion_mxn) : 0;
+  const cards=[
+    [`Facturación (${CUR})`,m$(t.facturacion_mxn),"",""],
+    [`Costo Proveedores N (${CUR})`,m$(t.costo_op_mxn),"",""],
+    [`Ganancia 15% (${CUR})`,m$(t.ganancia_15_mxn),"",""],
+    [`Ganancia Total (${CUR})`,m$(t.ganancia_total_mxn),"",""],
+    [`Total General (${CUR})`,u$(t.total_general_usd),"",""],
+    ["Margen Total del mes",pct(margen),"","hl"+(margen<0?" bad":"")],
+  ];
+  document.getElementById('kpis').innerHTML = cards.map(c=>`<div class="kpi ${c[3]}"><div class="lbl">${c[0]}</div><div class="val ${c[2]}">${c[1]}</div></div>`).join('');
+}
+
+function renderTabs(m){
+  const seCount = Object.values(m.sin_emparejar||{}).reduce((a,r)=>a+(r?r.length:0),0);
+  const defs=[["clientes","Clientes_Especiales"],["pnl","P&L"],["costos","Costos"],
+    ["conciliacion","Conciliación BD vs Facturas"],
+    ["sin","Sin Emparejar"+(seCount?` <span class="badge">${seCount}</span>`:"")]];
+  document.getElementById('tabs').innerHTML = defs.map(d=>`<button class="tab ${TAB===d[0]?'active':''}" data-t="${d[0]}">${d[1]}</button>`).join('');
+  document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;render();});
+}
+
+function sortRows(rows,key){
+  const s=sortState[TAB]; if(!s||s.key!==key) return rows;
+  const r=[...rows].sort((a,b)=>{const x=a[key],y=b[key];
+    if(typeof x==='number'||typeof y==='number') return (x||0)-(y||0);
+    return String(x).localeCompare(String(y));});
+  return s.dir<0?r.reverse():r;
+}
+function th(label,key,cls=''){
+  const s=sortState[TAB]; const arr=s&&s.key===key?(s.dir<0?'▼':'▲'):'';
+  return `<th class="${cls}" data-k="${key}">${label} <span class="arr">${arr}</span></th>`;
+}
+function bindSort(rows,cb){
+  document.querySelectorAll('#panel thead th').forEach(h=>h.onclick=()=>{
+    const k=h.dataset.k; const s=sortState[TAB];
+    sortState[TAB]= s&&s.key===k ? {key:k,dir:-s.dir} : {key:k,dir:-1};
+    cb();
+  });
+}
+
+function renderPanel(m){
+  if(TAB==='clientes') return renderClientes(m);
+  if(TAB==='pnl') return renderPnl(m);
+  if(TAB==='costos') return renderCostos(m);
+  if(TAB==='conciliacion') return renderConc(m);
+  if(TAB==='sin') return renderSin(m);
+}
+
+function renderConc(m){
+  const con=(m.conciliacion)||{por_cliente:[],sin_cliente:[]};
+  const rows=(con.por_cliente||[]).map(r=>{
+    const dc=Math.abs(r.diferencia)<0.5?'style="color:var(--ok)"':(r.diferencia>0?' class="diff-pos"':' class="neg"');
+    return `<tr><td class="l">${r.company}</td><td>${m$(r.bd_mxn)}</td><td>${m$(r.facturas_mxn)}</td>
+      <td${r.notas_mxn?' class="neg"':''}>${r.notas_mxn?'-'+m$(r.notas_mxn):fmt(0)}</td>
+      <td>${m$(r.facturado_mxn)}</td><td ${dc}>${m$(r.diferencia)}</td></tr>`;}).join('');
+  const tBd=(con.por_cliente||[]).reduce((a,r)=>a+r.bd_mxn,0),tF=(con.por_cliente||[]).reduce((a,r)=>a+r.facturas_mxn,0),
+        tN=(con.por_cliente||[]).reduce((a,r)=>a+r.notas_mxn,0),tNeto=(con.por_cliente||[]).reduce((a,r)=>a+r.facturado_mxn,0);
+  const foot=`<tr><td class="l">TOTAL</td><td>${m$(tBd)}</td><td>${m$(tF)}</td><td class="neg">${tN?'-'+m$(tN):fmt(0)}</td><td>${m$(tNeto)}</td><td>${m$(tNeto-tBd)}</td></tr>`;
+  let extra='';
+  const sc=con.sin_cliente||[];
+  if(sc.length){extra=`<div class="sec-title">Facturas CFDI sin cliente emparejado</div><div class="card"><table><thead><tr><th class="l">Receptor CFDI</th><th>Facturas</th><th>Notas Créd.</th><th>Facturado neto (${CUR})</th></tr></thead><tbody>`+
+    sc.map(r=>`<tr><td class="l">${r.receptor}</td><td>${m$(r.facturas_mxn)}</td><td${r.notas_mxn?' class="neg"':''}>${r.notas_mxn?'-'+m$(r.notas_mxn):fmt(0)}</td><td>${m$(r.facturado_mxn)}</td></tr>`).join('')+`</tbody></table></div>`;}
+  document.getElementById('panel').innerHTML=
+    `<p class="note">Cifras en <b>${CUR}</b>. <b>BD</b>=GMV ClickHouse. <b>Facturas</b>=Σ CFDI. <b>Notas Créd.</b>=NC del mes (por título). <b>Facturado</b>=Facturas−Notas. Δ=Facturado−BD.</p>
+     <div class="card"><table><thead><tr><th class="l">Cliente</th><th>BD (GMV)</th><th>Facturas (CFDI)</th><th>Notas Créd.</th><th>Facturado neto</th><th>Diferencia</th></tr></thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table></div>${extra}`;
+}
+
+function renderClientes(m){
+  const rows=sortRows(m.clientes_especiales||[],(sortState.clientes||{}).key);
+  const head=`<tr>${th('Cliente','company','l')}${th(`Facturación (${CUR})`,'facturacion_mxn')}${th(`Costo Proveedores N (${CUR})`,'costo_op_mxn')}${th('Fuente N','costo_op_fuente')}${th(`N ClickHouse (${CUR})`,'costo_op_clickhouse')}${th(`Δ vs CH (${CUR})`,'costo_op_diferencia')}${th(`Ganancia 15% (${CUR})`,'ganancia_15')}${th(`Gan. Total (${CUR})`,'ganancia_total_mxn')}</tr>`;
+  const body=rows.map(c=>{
+    const tag=c.costo_op_fuente==='proveedores'?'<span class="tag prov">prov</span>':'<span class="tag ch">CH</span>';
+    const diff=c.costo_op_diferencia, dc=diff>0?' class="diff-pos"':(diff<0?' class="neg"':'');
+    return `<tr><td class="l">${c.company}</td><td>${m$(c.facturacion_mxn)}</td><td>${m$(c.costo_op_mxn)}</td>
+      <td>${tag}</td><td>${m$(c.costo_op_clickhouse)}</td><td${dc}>${m$(diff)}</td>
+      <td>${m$(c.ganancia_15)}</td><td${negc(c.ganancia_total_mxn)}>${m$(c.ganancia_total_mxn)}</td></tr>`;
+  }).join('');
+  const t=m.totales||{};
+  const foot=`<tr><td class="l">TOTAL</td><td>${m$(t.facturacion_mxn)}</td><td>${m$(t.costo_op_mxn)}</td><td></td><td></td><td></td><td>${m$(t.ganancia_15_mxn)}</td><td>${m$(t.ganancia_total_mxn)}</td></tr>`;
+  document.getElementById('panel').innerHTML =
+    `<p class="note">Cifras en <b>${CUR}</b>. <span class="tag prov">prov</span> = N (Costo Proveedores) tomado de la hoja de proveedores; <span class="tag ch">CH</span> = respaldo ClickHouse. Δ = diferencia proveedores − ClickHouse.</p>
+     <div class="card"><table><thead>${head}</thead><tbody>${body||''}</tbody><tfoot>${foot}</tfoot></table></div>`;
+  bindSort(rows,()=>renderClientes(curM()));
+}
+
+function renderPnl(m){
+  const rows=sortRows(m.pnl||[],(sortState.pnl||{}).key);
+  const head=`<tr>${th('Cliente','company','l')}${th('Facturación','facturacion')}${th('Pago Pilotos','pago_pilotos')}${th('Gan. Corp','ganancia_corp')}${th('Gan. 15%','ganancia_15')}${th('Garantías','garantias')}${th('Dispatcher','dispatcher')}${th('C. Dispersar','costo_dispersar')}${th('Total Gral','total_general')}${th('Margen','margen_cliente')}${th('Peso','peso')}</tr>`;
+  const body=rows.map(p=>`<tr><td class="l">${p.company}</td><td>${u$(p.facturacion)}</td><td>${u$(p.pago_pilotos)}</td>
+    <td${negc(p.ganancia_corp)}>${u$(p.ganancia_corp)}</td><td>${u$(p.ganancia_15)}</td>
+    <td${negc(p.garantias)}>${u$(p.garantias)}</td><td${negc(p.dispatcher)}>${u$(p.dispatcher)}</td><td${negc(p.costo_dispersar)}>${u$(p.costo_dispersar)}</td>
+    <td${negc(p.total_general)}>${u$(p.total_general)}</td><td>${pct(p.margen_cliente)}</td><td>${pct(p.peso)}</td></tr>`).join('');
+  document.getElementById('panel').innerHTML =
+    `<p class="note">Valores en <b>${CUR}</b> (TRM ${fmt(D.trm)}). Margen = Total General / Facturación. Peso = facturación del cliente sobre el total.</p>
+     <div class="card"><table><thead>${head}</thead><tbody>${body||''}</tbody></table></div>`;
+  bindSort(rows,()=>renderPnl(curM()));
+}
+
+function renderCostos(m){
+  const c=m.costos||{};
+  const sheets=[["costo_aseguradora","Costo Aseguradora"],["garantias","Garantías"],["recuperacion_garantias","Recup. Garantías"],["dispatcher","Dispatcher"],["costo_dispersar_piloto","Costo Dispersar Piloto"]];
+  const sum=(arr,k)=>(arr||[]).reduce((a,r)=>a+(r[k]||0),0);
+  const summary=sheets.map(s=>{const arr=c[s[0]]||[];const v=sum(arr,'monto_mxn');return `<tr><td class="l">${s[1]}</td><td${negc(v)}>${m$(v)}</td></tr>`;}).join('');
+  // detalle de los que tienen monto != 0
+  let detalle='';
+  sheets.forEach(s=>{
+    const nz=(c[s[0]]||[]).filter(r=>(r.monto_mxn||0)!==0);
+    if(nz.length){detalle+=`<div class="sec-title">${s[1]}</div><div class="card"><table><thead><tr><th class="l">Cliente</th><th>Monto (${CUR})</th></tr></thead><tbody>`+
+      nz.map(r=>`<tr><td class="l">${r.company}</td><td${negc(r.monto_mxn)}>${m$(r.monto_mxn)}</td></tr>`).join('')+`</tbody></table></div>`;}
+  });
+  document.getElementById('panel').innerHTML =
+    `<div class="sec-title">Resumen por hoja de costo (${CUR})</div>
+     <div class="card"><table><thead><tr><th class="l">Hoja</th><th>Total (${CUR})</th></tr></thead><tbody>${summary}</tbody></table></div>${detalle}`;
+}
+
+function renderSin(m){
+  const se=m.sin_emparejar||{};
+  const rows=[];
+  Object.entries(se).forEach(([f,arr])=>(arr||[]).forEach(r=>rows.push({fuente:FUENTE_LBL[f]||f,company:r.company,monto:r.monto_mxn})));
+  if(!rows.length){document.getElementById('panel').innerHTML=`<div class="card"><div class="empty">✓ No hay clientes sin emparejar este mes.</div></div>`;return;}
+  const body=rows.map(r=>`<tr><td class="l">${r.fuente}</td><td class="l">${r.company}</td><td class="neg">${m$(r.monto)}</td></tr>`).join('');
+  document.getElementById('panel').innerHTML =
+    `<p class="note">Clientes presentes en las fuentes que <b>no</b> cruzan con Clientes_Especiales: su monto <b>no</b> entró al P&amp;L. Revisar alias en <code>clientes_alias.yml</code> o cliente nuevo.</p>
+     <div class="card"><table><thead><tr><th class="l">Fuente</th><th class="l">Cliente</th><th>Monto (${CUR})</th></tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+// ---- compuerta de contraseña (data cifrada AES-GCM) ----
+async function decryptData(password){
+  const E = window.PNL_ENC; if(!E) throw new Error('sin datos');
+  const b = (s)=>Uint8Array.from(atob(s), c=>c.charCodeAt(0));
+  const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({name:'PBKDF2', salt:b(E.salt), iterations:200000, hash:'SHA-256'}, km, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:b(E.iv)}, key, b(E.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+(function gate(){
+  const ov=document.getElementById('gate'); ov.style.display='flex';
+  const inp=document.getElementById('gate-pass'), btn=document.getElementById('gate-btn'), err=document.getElementById('gate-err');
+  async function tryit(){
+    err.textContent=''; btn.disabled=true; btn.textContent='Verificando…';
+    try{ D = await decryptData(inp.value); ov.style.display='none'; boot(); }
+    catch(e){ err.textContent='Contraseña incorrecta'; btn.disabled=false; btn.textContent='Entrar'; inp.select(); }
+  }
+  btn.onclick=tryit; inp.addEventListener('keydown',e=>{ if(e.key==='Enter') tryit(); });
+  inp.focus();
+})();
+</script>
+</body>
+</html>
